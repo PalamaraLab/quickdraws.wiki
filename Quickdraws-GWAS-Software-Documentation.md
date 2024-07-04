@@ -70,10 +70,10 @@ pip install quickdraws
 # Steps to Run Quickdraws
 
 ### Step 0: Convert Bed File to HDF5
-Generate an HDF5 file corresponding to the Bed file for fast sample-wise access. This step is performed once per genetic dataset.
+Generate an HDF5 file corresponding to the Bed file for fast sample-wise access. This step is performed once per genetic dataset. **This step can be skipped!** - you can directly jump to Step 1 which will generate the HDF5 file as a preprocessing step, but its best practice to generate the HDF5 file for the entire dataset once and reuse it later.
 
 ```
-python src/convert_to_hdf5.py \
+convert-to-hdf5 \
   --out master \
   --bed ${bed} \
   --modelSnps maf001.snps
@@ -86,7 +86,7 @@ This will convert the input `${bed}` file into the HDF5 file `master.hdf5`. Only
 Use spike-and-slab Bayesian linear regression to estimate genetic effects.
 
 ```
-python src/quickdraws_step1.py \
+quickdraws-step-1 \
     --out ${output_step1} \
     --hdf5 master.hdf5 \
     --bed ${bed} \
@@ -97,7 +97,7 @@ python src/quickdraws_step1.py \
 ```
 
 - `${output_step1}`: File where the output of Step 1 will be written.
-- `master.hdf5`: Generated in Step 0.
+- `master.hdf5`: Generated in Step 0 (optional).
 - `${bed}`: Bed file containing the model SNPs.
 - `${pheno}`: File containing phenotype data. See input/output file formats section for format details.
 - `${covar}`: File containing covariates. See input/output file formats section for format details.
@@ -108,7 +108,7 @@ python src/quickdraws_step1.py \
 Generate summary statistics for SNPs in a bed file (e.g., the model SNPs).
 
 ```
-python src/quickdraws_step2.py \
+quickdraws-step-2 \
    --out ${output_step2} \
    --bed ${bed} \
    --out_step1 ${output_step1} \
@@ -126,7 +126,7 @@ python src/quickdraws_step2.py \
 Compute summary statistics for imputed data.
 
 ```
-python src/quickdraws_step2.py \
+quickdraws-step-2 \
     --out ${output_step2} \
     --bgen ${bgen} \
     --sample ${sample} \
@@ -149,7 +149,7 @@ python src/quickdraws_step2.py \
 For binary traits, add the `--binary` and `--h2_grid` flags.
 
 ```
-python src/quickdraws_step1.py \
+quickdraws-step-1 \
     --out ${output_step1} \
     --hdf5 master.hdf5 \
     --bed ${bed} \
@@ -167,7 +167,7 @@ Input/output files are as described for [quantitative traits](#step-1).
 Add the `--binary` and `--firth` flags for Firth logistic regression.
 
 ```
-python src/quickdraws_step2.py \
+quickdraws-step-2 \
    --out ${output_step2} \
    --bed ${bed} \
    --out_step1 ${output_step1} \
@@ -183,7 +183,7 @@ Input/output files are as described for [quantitative traits](#step-2-bed-files)
 Compute summary statistics for imputed data.
 
 ```
-python src/quickdraws_step2.py \
+quickdraws-step-2 \
     --out ${output_step2} \
     --bgen ${bgen} \
     --sample ${sample} \
@@ -201,8 +201,8 @@ Input/output files are as described for [quantitative traits](#step-2-bgen-files
 You can use `--help` to get a full list of options for step 1 and step 2 as follows:
 
 ```
-python src/quickdraws_step1.py --help
-python src/quickdraws_step2.py --help
+quickdraws-step-1 --help
+quickdraws-step-2 --help
 ```
 
 ### Main options for step 1
@@ -280,15 +280,17 @@ You can use PLINK2 to calculate the KING table for up to 3rd degree relatives as
 plink2 --make-king-table --king-table-filter 0.044 --bfile genotype --out king
 ```
 
-### Concating summary statistics
+### Concatenating summary statistics
 To combine summary statistics across multiple chromosomes, you can run:
 
 ```
+git clone https://github.com/PalamaraLab/quickdraws.git
+cd quickdraws
 python src/concat_sumstats.py --out ${out}
 ```
 
 ### Using Regenie for step 2 
-Quickdraws saves LOCO predictions from Step 1 in the same format as Regenie, so can be easily combined with Regenie. To calculate test statistics through Regenie For Quantitative traits, run:
+Quickdraws saves LOCO predictions from Step 1 in the same format as Regenie, so can be easily combined with Regenie. To calculate test statistics through Regenie (tested on Regenie v3.1) For Quantitative traits, run:
 
 ```
 regenie \
@@ -322,7 +324,7 @@ Note that the summary statistics produced through this approach are not necessar
 We perform a weighted linear regression to correct for participation-bias in Step 2 of the algorithm. This is done by specifying a sampling weights file (see Schooleler et al. 2023 for ways to generate this).
 
 ```
-python src/quickdraws_step2.py \
+quickdraws-step-2 \
    --out ${output} \
    --bed ${bed} \
    --out_step1 ${output} \
