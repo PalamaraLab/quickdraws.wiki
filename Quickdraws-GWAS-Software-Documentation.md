@@ -60,12 +60,13 @@ pip install quickdraws
 ```
 
 # Input Files
-1. **Bed files**: These contain the genotype data used to build the model (steps 0 and 1). Variants in a bed file can also be tested for association (Step 2).
+1. **Bed file**: This contain the genotype data used to build the model (steps 0 and 1). Variants in a bed file can also be tested for association (Step 2).
 1. **Bgen files**: These contain the genotype data to be tested for association (Step 2).
-3. **Phenotype files**: These files have the phenotype information.
-4. **Covariate files**: These files include covariate data.
-5. **Model SNPs file**: A list of SNPs for step 1.
-6. **Kinship file**: Used to calibrate test statistics in the presence of close relatives.
+3. **Phenotype file**: This files have the phenotype information (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+4. **Covariate file**: This files include covariate data (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+5. **Kinship file**: Used to calibrate test statistics in the presence of close relatives (for UKB can be found in RAP at `Bulk/Genotype Results/Genotype calls/ukb_rel.dat`).
+6. **Unrel Sample List file**: A list of homogenous unrelated samples in the dataset (for UKB see resource 22021)
+7. **Model SNPs file**: A list of SNPs for step 1 (optional, see [Generating Model SNPs](#generating-model-snps)).
 
 # Steps to Run Quickdraws
 
@@ -96,7 +97,7 @@ quickdraws-step-1 \
     --kinship kinship.txt
 ```
 
-- `${output_step1}`: File where the output of Step 1 will be written.
+- `${output_step1}`: File prefix where the output of Step 1 will be written.
 - `master.hdf5`: Generated in Step 0 (optional).
 - `${bed}`: Bed file containing the model SNPs.
 - `${pheno}`: File containing phenotype data. See input/output file formats section for format details.
@@ -116,7 +117,7 @@ quickdraws-step-2 \
    --unrel_sample_list unrelated_white_British.FID_IID.txt
 ```
 
-- `${output_step2}`: File where results will be written.
+- `${output_step2}`: File prefix where results will be written.
 - `${bed}`: The Bed file containing the SNPs to be tested.
 - `${output_step1}`: The output file from Step 1.
 - `${covar}`: File containing covariates. See input/output file formats section for format details.
@@ -131,16 +132,16 @@ quickdraws-step-2 \
     --bgen ${bgen} \
     --sample ${sample} \
     --out_step1 ${output_step1}  \
-    --calibrationFile ${output_step1}.calibration \
+    --calibrationFile ${output_step2}.calibration \
     --covarFile ${covar} \
     --extract snp_list.txt
 ```
 
-- `${output_step2}`: File where results will be written.
+- `${output_step2}`: File prefix where results will be written.
 - `${bgen}`: The Bgen file containing the variants to be tested.
 - `${sample}`: File containing the list of samples to be included. See input/output file formats section for format details.
 - `${output_step1}`: The output file from Step 1.
-- `${output_step1}.calibration`: Calibration coefficients (produced in Step 1).
+- `${output_step2}.calibration`: Calibration coefficients (produced in Step 1).
 - `${covar}`: File containing covariates. See input/output file formats section for format details.
 - `snp_list.txt`: List of SNPs to test. Should contain one SNP identifier per line; the identified correponds to the 2nd column of a bim file.
 
@@ -188,7 +189,7 @@ quickdraws-step-2 \
     --bgen ${bgen} \
     --sample ${sample} \
     --out_step1 ${output_step1}  \
-    --calibrationFile ${output_step1}.calibration \
+    --calibrationFile ${output_step2}.calibration \
     --covarFile ${covar} \
     --extract snp_list.txt \
     --binary \
