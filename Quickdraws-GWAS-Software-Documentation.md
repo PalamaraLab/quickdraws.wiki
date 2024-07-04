@@ -69,7 +69,7 @@ pip install quickdraws
 
 # Steps to Run Quickdraws
 
-### Step 0: Convert Bed File to HDF5
+### Step 0: Convert Bed File to HDF5 (Optional)
 Generate an HDF5 file corresponding to the Bed file for fast sample-wise access. This step is performed once per genetic dataset. **This step can be skipped!** - you can directly jump to Step 1 which will generate the HDF5 file as a preprocessing step, but its best practice to generate the HDF5 file for the entire dataset once and reuse it later.
 
 ```
