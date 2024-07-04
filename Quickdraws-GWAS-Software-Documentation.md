@@ -6,7 +6,7 @@ Quickdraws is a scalable method to perform genome-wide association studies (GWAS
 0. [Installation](#installation)
 1. [Input Files](#input-files)
 2. [Steps to Run Quickdraws](#steps-to-run-quickdraws)
-   - [Step 0: Convert Bed File to HDF5](#step-0-convert-bed-file-to-hdf5)
+   - [Step 0: Convert Bed File to HDF5 (Optional)](#step-0-convert-bed-file-to-hdf5-optional)
    - [Quantitative Traits](#quantitative-traits)
      - [Step 1](#step-1)
      - [Step 2 (bed files)](#step-2-bed-files)
