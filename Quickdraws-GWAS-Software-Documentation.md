@@ -1,10 +1,12 @@
 # Quickdraws GWAS Software Documentation
 
-Quickdraws is a scalable method to perform genome-wide association studies (GWAS) for quantiative and binary traits. To run GWAS using Quickdraws, you will need three main input files: bed (and bgen) files with model-bulding and testing genetic variants, phenotype files, and covariate files. For certain analyses, you may also need a list of model SNPs and a file describing close genetic relatives.
+Quickdraws is a scalable method to perform genome-wide association studies (GWAS) for quantitative and binary traits. To run GWAS using Quickdraws, you will need three main input files: bed (and bgen) files with model-building and testing genetic variants, phenotype files, and covariate files. For certain analyses, you may also need a list of model SNPs and a file describing close genetic relatives.
 
 ## Table of Contents
 0. [Installation](#installation)
 1. [Input Files](#input-files)
+   - [Required Input Files](#required-input-files)
+   - [Optional Input Files](#optional-input-files)
 2. [Steps to Run Quickdraws](#steps-to-run-quickdraws)
    - [Step 0: Convert Bed File to HDF5 (Optional)](#step-0-convert-bed-file-to-hdf5-optional)
    - [Quantitative Traits](#quantitative-traits)
@@ -60,13 +62,18 @@ pip install quickdraws
 ```
 
 # Input Files
+## Required Input Files
 1. **Bed file**: This contain the genotype data used to build the model (steps 0 and 1). Variants in a bed file can also be tested for association (Step 2).
-1. **Bgen files**: These contain the genotype data to be tested for association (Step 2).
-3. **Phenotype file**: This files have the phenotype information (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
-4. **Covariate file**: This files include covariate data (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
-5. **Kinship file**: Used to calibrate test statistics in the presence of close relatives (for UKB can be found in RAP at `Bulk/Genotype Results/Genotype calls/ukb_rel.dat`).
-6. **Unrel Sample List file**: A list of homogenous unrelated samples in the dataset (for UKB see resource 22021)
-7. **Model SNPs file**: A list of SNPs for step 1 (optional, see [Generating Model SNPs](#generating-model-snps)).
+2. **Phenotype file**: This files have the phenotype information (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+3. **Covariate file**: This files include covariate data (see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+4. **Kinship file**: Used to calibrate test statistics in the presence of close relatives (for UKB can be found in RAP at `Bulk/Genotype Results/Genotype calls/ukb_rel.dat`, see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+5. **Unrel Sample List file**: A list of homogenous unrelated samples in the dataset (for UKB see resource 22021, see [Additional Details on Input/Output File Formats](#additional-details-on-inputoutput-file-formats) for format details).
+
+## Optional Input Files
+1. **Bgen file**: These contain the genotype data to be tested for association (Step 2).
+2. **Sample file**: A .sample file associated with the bgen file recording sample FID and IID.
+3. **Model SNPs file**: A list of SNPs for step 1 (optional, see [Generating Model SNPs](https://github.com/PalamaraLab/quickdraws/wiki/Quickdraws-GWAS-Software-Documentation/_edit#generating-model-snps)).
+4. **Extract SNPs file**: A List of SNPs for which test statistics will be computed (one SNP ID per line, same format as Model SNPs file).
 
 # Steps to Run Quickdraws
 
@@ -80,7 +87,7 @@ convert-to-hdf5 \
   --modelSnps maf001.snps
 ```
 
-This will convert the input `${bed}` file into the HDF5 file `master.hdf5`. Only the SNPs listed in `maf001.snps` will be converted. The `maf001.snps` file should contain one SNP identifier per line; the identified correponds to the 2nd column of the bim file.
+This will convert the input `${bed}` file into the HDF5 file `master.hdf5`. Only the SNPs listed in `maf001.snps` will be converted. The `maf001.snps` file should contain one SNP identifier per line; the identified corresponds to the 2nd column of the BIM file.
 
 ### Quantitative traits
 #### Step 1
@@ -215,7 +222,7 @@ quickdraws-step-2 --help
 | --out                | Yes      | STRING    | Prefix for output files |
 | --covarFile          | No       | STRING    | Covariate file in "FID IID Var1 Var2 ..." format, tab-separated |
 | --hdf5               | No       | STRING    | Path to the master HDF5 file (Generated in step 0, if unspecified is generated automatically) |
-| --modelSnps          | No       | STRING    | Path to list of SNPs for model fitting (one SNP ID one per line) |
+| --modelSnps          | No       | STRING    | Path to list of SNPs for model fitting (one SNP ID per line) |
 | --kinship            | No       | STRING    | Path to KING table file, has ID1 ID2 Kinship as columns, tab-seperated |
 | --binary             | No       | -         | For binary traits |
 | --h2_grid            | No       | -         | Perform a grid-search for heritability |
@@ -240,7 +247,7 @@ quickdraws-step-2 --help
 | --firth              | No       | -         | Firth logistic regression |
 | --calibrate          | No       | -         | Use effective sample size estimate to calibrate test statistics (default=True) |
 | --calibrationFile    | No       | STRING    | File with calibration constants; is estimated using step 2 on model fitting SNPs |
-| --extract            | No       | STRING    | List of SNPs for which test statistics will be computed (one SNP ID one per line) |
+| --extract            | No       | STRING    | List of SNPs for which test statistics will be computed (one SNP ID per line) |
 | --sample_weights     | No       | STRING    | Sampling weights file for participation bias correction in "FID IID Weight" format, tab-seperated |
 | --firth_pval_thresh  | No       | FLOAT     | P-value threshold for Firth regression (default = 0.05) |
 | --firth_maf_thresh   | No       | FLOAT     | MAF threshold for Firth regression (default = 0.05) |
@@ -349,7 +356,7 @@ The file formats for various input files are as follows:
 1. **Bed files**: Genotypes stored in plink v1 .bed/.fam/.bim files used for model fitting, concatenated across chromosomes.
 2. **Bgen files**: Dosages stored in plink v2 .bgen/.sample files used for test statistics calculation, can be separated across chromosomes.
 3. **Phenotype files**: tab-separated phenotype values for samples, each row corresponds to "FID IID Trait1 Trait2 .."
-   Example: 
+Example: 
 
 ```
 FID IID Trait1 Trait2 Trait3
@@ -359,7 +366,7 @@ FID IID Trait1 Trait2 Trait3
 ```
 
 4. **Covariate files**: tab-separated phenotype values for samples, each row corresponds to "FID IID Var1 Var2 ..", binary or ordinal covariates are to be encoded as numerics.
-   Example: 
+Example: 
 
 ```
 FID IID Var1 Var2 Var3
@@ -368,9 +375,35 @@ FID IID Var1 Var2 Var3
 10004 10004 1 -3.19 4.12
 ```
 
-5. **Model SNPs file**: A list of SNP IDs (corresponding to the 2nd column of the .bim file) one per line.
-6. **Kinship file**: Used to calibrate test statistics in the presence of close relatives. The file should be tab-separated and have the following columns "ID1", "ID2" and "Kinship" which stores the Kinship between ID1 and ID2.
-7. **Extract file**: Useful to run association step for only a subset of variants, contains a list of SNP IDs one per line similar to model SNPs file.
+5. **Kinship file**: Used to calibrate test statistics in the presence of close relatives. The file should be tab-separated and have the following columns "ID1", "ID2" and "Kinship" which stores the Kinship between ID1 and ID2.
+Example: 
+
+```
+ID1 ID2 Kinship
+10001 10002 0.15
+10004 10001 0.26
+10005 10010 0.07
+```
+
+6. **Unrel Sample List file**: A list of homogenous unrelated samples in the dataset. The file should be tab-separated and record FID IID pairs of individuals which are unrelated and are homogenous.
+Example:
+
+```
+10001 10001
+10003 10003
+10005 10005
+```
+
+6. **Model SNPs file**: A list of SNP IDs (corresponding to the 2nd column of the .bim file) one per line. 
+Example:
+
+```
+rs123131
+rs321219
+10_3512121_CT_T
+```
+
+7. **Extract SNPs file**: Useful to run association step for only a subset of variants, contains a list of SNP IDs one per line similar to model SNPs file.
 
 ### Running on UK Biobank RAP
 Coming soon.
