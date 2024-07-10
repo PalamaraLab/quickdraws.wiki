@@ -148,7 +148,7 @@ quickdraws-step-2 \
 - `${bgen}`: The Bgen file containing the variants to be tested.
 - `${sample}`: File containing the list of samples to be included. See input/output file formats section for format details.
 - `${output_step1}`: The output file from Step 1.
-- `${output_step2}.calibration`: Calibration coefficients (produced in Step 1).
+- `${output_step2}.calibration`: Calibration coefficients (produced in Step 2).
 - `${covar}`: File containing covariates. See input/output file formats section for format details.
 - `snp_list.txt`: List of SNPs to test. Should contain one SNP identifier per line; the identified correponds to the 2nd column of a bim file.
 
@@ -326,7 +326,7 @@ regenie \
    --pThresh 0.05 
 ```
 
-Note that the summary statistics produced through this approach are not necessarily calibrated, as Regenie does not perform a calibration post-processing step.
+Caution: the summary statistics produced through this approach are not necessarily calibrated, as Regenie does not perform a calibration step.
 
 ### Participation-bias corrected GWAS
 We perform a weighted linear regression to correct for participation-bias in Step 2 of the algorithm. This is done by specifying a sampling weights file (see Schooleler et al. 2023 for ways to generate this).
