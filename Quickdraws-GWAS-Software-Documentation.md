@@ -406,4 +406,4 @@ rs321219
 7. **Extract SNPs file**: Useful to run association step for only a subset of variants, contains a list of SNP IDs one per line similar to model SNPs file.
 
 ### Running on UK Biobank RAP
-Coming soon.
+https://github.com/PalamaraLab/quickdraws/wiki/Quickdraws-UK-Biobank-RAP-tutorial
