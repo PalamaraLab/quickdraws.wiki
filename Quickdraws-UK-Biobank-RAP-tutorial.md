@@ -204,89 +204,99 @@ dx upload phenotypes.txt --path QuickdrawsGWAS/
 ```
 
 # Running Quickdraws 
-As we have downloaded and processed all the files required to run GWAS using Quickdraw, we can now proceed with Quickdraw step 1 (model fitting) followed by step 2 (test statistics calculation).
+As we have downloaded and processed all the files required to run GWAS using Quickdraw, we can now proceed with Quickdraw step 1 (model fitting) followed by step 2 (test statistics calculation). We run Quickdraws using a Docker image. A tutorial on making the docker image for Quickdraws can be found in [Docker image](../docker_image). A docker image made on UK Biobank RAP can be found here [Docker Image URL](https://www.stats.ox.ac.uk/publication-data/sge/ppg/quickdraws/).
+
+Start by uploading the docker image to the central RAP server:
+```
+dx mkdir docker/
+wget https://www.stats.ox.ac.uk/publication-data/sge/ppg/quickdraws/quickdraws.tar
+dx upload quickdraws.tar --path docker/
+```
+
+The docker image is on the central RAP server and ready to use. 
 
 ## Step 1
-In order to run step 1, we need a GPU node which can be accessed as follows. Note, we use poetry to install Quickdraw instead of pip as we find it works uniformly across different RAP instances.
+In order to run step 1, we need a GPU node which can be accessed as follows. 
 
 ```
 dx run app-swiss-army-knife \
   --folder="QuickdrawsGWAS/" \
+  -iin="docker/quickdraws.tar" \
   -iin="QuickdrawsGWAS/genotype_10k_common.bed" \
   -iin="QuickdrawsGWAS/genotype_10k_common.bim" \
   -iin="QuickdrawsGWAS/genotype_10k_common.fam" \
   -iin="QuickdrawsGWAS/phenotypes.txt" \
   -iin="QuickdrawsGWAS/covariates.txt" \
   -iin="QuickdrawsGWAS/kinship.txt" \
-  -icmd="
-    sudo apt-get update && \
-    sudo apt install python3.9 libpython3.9-dev -y && \
-    curl -sSL https://install.python-poetry.org | python3.9 -  && \
-    git clone https://github.com/PalamaraLab/quickdraws.git && \
-    cd quickdraws && \
-    /home/dnanexus/.local/bin/poetry install && \
-    /home/dnanexus/.local/bin/poetry run quickdraws-step-1 --out ../step1 --bed ../genotype_10k_common --phenoFile ../phenotypes.txt --covarFile ../covariates.txt --kinship ../kinship.txt && \
-    rm -rf ../quickdraws && rm ../genotype_10k_common* && rm ../phenotypes.txt && rm ../covariates.txt && rm ../kinship.txt" \
+  -icmd="docker load -i quickdraws.tar && docker run  --security-opt seccomp=unconfined --gpus all --rm --shm-size=16g -v ./:/mnt/ quickdraws quickdraws-step-1 --out /mnt/step1 --bed /mnt/genotype_10k_common --phenoFile /mnt/phenotypes.txt --covarFile /mnt/covariates.txt --kinship /mnt/kinship.txt && tar -cvf step1_output.tar ./step1*" \
   --instance-type mem2_ssd2_gpu1_x8 \
   --name qd_step1 \
   --priority high \
   -y
 ```
 
-For the 10k samples this should require about 2hrs and 1.5£ to finish the analysis.
+For the 10k samples this should require about 2hrs and 1.5£ to finish the analysis. Moreover its also possible to run on CPU, however its more costly and time-consuming, we recommned running step1 on GPUs where possible. The command to run it on CPU is as follows:
+
+```
+dx run app-swiss-army-knife \
+  --folder="QuickdrawsGWAS/" \
+  -iin="docker/quickdraws.tar" \
+  -iin="QuickdrawsGWAS/genotype_10k_common.bed" \
+  -iin="QuickdrawsGWAS/genotype_10k_common.bim" \
+  -iin="QuickdrawsGWAS/genotype_10k_common.fam" \
+  -iin="QuickdrawsGWAS/phenotypes.txt" \
+  -iin="QuickdrawsGWAS/covariates.txt" \
+  -iin="QuickdrawsGWAS/kinship.txt" \
+  -icmd="docker load -i quickdraws.tar && docker run  --security-opt seccomp=unconfined --rm --shm-size=16g -v ./:/mnt/ quickdraws quickdraws-step-1 --out /mnt/step1 --bed /mnt/genotype_10k_common --phenoFile /mnt/phenotypes.txt --covarFile /mnt/covariates.txt --kinship /mnt/kinship.txt && tar -cvf step1_output.tar ./step1*" \
+  --instance-type mem1_ssd1_v2_x8 \
+  --name qd_step1 \
+  --priority high \
+  -y
+  ```
 
 ## Step 2
 Next we can calculate test statistics for variants in the `genotype_10k_common` plink file as follows:
 
 ```
-dx run app-dxjupyterlab \
+dx run app-swiss-army-knife \
   --folder="QuickdrawsGWAS/" \
+  -iin="docker/quickdraws.tar" \
   -iin="QuickdrawsGWAS/genotype_10k_common.bed" \
   -iin="QuickdrawsGWAS/genotype_10k_common.bim" \
   -iin="QuickdrawsGWAS/genotype_10k_common.fam" \
   -iin="QuickdrawsGWAS/covariates.txt" \
   -iin="QuickdrawsGWAS/unrel_FID_IID.txt" \
-  -icmd="
-    dx download QuickdrawsGWAS/step1.traits && dx download QuickdrawsGWAS/step1.covar_effects && dx download QuickdrawsGWAS/step1*loco && dx download QuickdrawsGWAS/step1*neff && \
-    pip install poetry && \
-    git clone https://github.com/PalamaraLab/quickdraws.git && \
-    cd quickdraws && \
-    poetry install && \
-    poetry run quickdraws-step-2 --out ../step2 --bed ../genotype_10k_common --out_step1 ../step1 --covarFile ../covariates.txt --unrel_sample_list ../unrel_FID_IID.txt && \
-    rm -rf ../quickdraws && rm ../genotype_10k_common* && rm ../covariates.txt && rm ../step1*" \
-  --instance-type mem1_ssd1_v2_x16 \
+  -iin="QuickdrawsGWAS/step1_output.tar" \
+  -icmd="docker load -i quickdraws.tar && tar -xvf step1_output.tar && docker run  --security-opt seccomp=unconfined --rm -v ./:/mnt/ quickdraws quickdraws-step-2 --out /mnt/step2_22 --bed /mnt/genotype_10k_common --out_step1 /mnt/step1 --covarFile /mnt/covariates.txt --unrel_sample_list /mnt/unrel_FID_IID.txt" \
+  --instance-type mem1_ssd1_v2_x8 \
   --name qd_step2 \
   --priority high \
   -y
 ```
 
-We use the dx download option to download the results from step 1, which will be needed in step 2. This step requires less than 15 minutes and costs approximately £0.10 to finish the test statistics calculation.
+We tar the output from step 1 and download it for step 2 computation. This step requires less than 15 minutes and costs approximately £0.10 to finish the test statistics calculation.
 
 ## Step 2 (imputed data)
 Finally, we can calculate the test statistics for the imputed data using the BGEN files on the central server (available at: Bulk/Imputation/UKB_imputation_from_genotype/) as follows:
 
 ```
-dx run app-dxjupyterlab \
+dx run app-swiss-army-knife \
   --folder="QuickdrawsGWAS/" \
+  -iin="docker/quickdraws.tar" \
   -iin="Bulk/Imputation/UKB_imputation_from_genotype/ukb22828_c22_b0_v3.bgen" \
   -iin="Bulk/Imputation/UKB_imputation_from_genotype/ukb22828_c22_b0_v3.bgen.bgi" \
   -iin="Bulk/Imputation/UKB_imputation_from_genotype/ukb22828_c22_b0_v3.sample" \
   -iin="QuickdrawsGWAS/covariates.txt" \
-  -icmd="
-    dx download QuickdrawsGWAS/step1.traits && dx download QuickdrawsGWAS/step1.covar_effects && dx download QuickdrawsGWAS/step1*loco && dx download QuickdrawsGWAS/step1*neff && dx download QuickdrawsGWAS/step2.calibration && \
-    pip install poetry && \
-    git clone https://github.com/PalamaraLab/quickdraws.git && \
-    cd quickdraws && \
-    poetry install && \
-    poetry run quickdraws-step-2 --out ../step2 --bgen ../ukb22828_c22_b0_v3.bgen --sample ../ukb22828_c22_b0_v3.sample --out_step1 ../step1 --covarFile ../covariates.txt --calibrationFile ../step2.calibration && \
-    rm -rf ../quickdraws && rm ../ukb22828_c22_b0_v3* && rm ../covariates.txt && rm ../step1* && rm ../step2.calibration" \
-  --instance-type mem1_ssd1_v2_x16 \
+  -iin="QuickdrawsGWAS/step2.calibration" \
+  -iin="QuickdrawsGWAS/step1_output.tar" \
+  -icmd="docker load -i quickdraws.tar && tar -xvf step1_output.tar && docker run  --security-opt seccomp=unconfined --rm -v ./:/mnt/ quickdraws quickdraws-step-2 --out /mnt/step2 --bgen /mnt/ukb22828_c22_b0_v3.bgen --sample /mnt/ukb22828_c22_b0_v3.sample --out_step1 /mnt/step1 --covarFile /mnt/covariates.txt --calibrationFile /mnt/step2.calibration" \
+  --instance-type mem1_ssd1_v2_x8 \
   --name qd_step2_imputed \
   --priority high \
   -y
 ```
 
-This requires running for around 1.5hrs for chromosome 22 and costs < 0.55£ using the `mem1_ssd1_v2_x16` instance.
+This requires running for around 1.5hrs for chromosome 22 and costs < 0.55£ using the `mem1_ssd1_v2_x8` instance.
 
 # FAQs
 
